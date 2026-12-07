@@ -1,0 +1,11 @@
+*.csv
+*.pdf
+*.sqlite*
+*.db
+*.lock
+*.tmp
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+private_data/
