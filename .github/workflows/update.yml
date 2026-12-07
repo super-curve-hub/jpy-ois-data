@@ -1,16 +1,24 @@
-name: Update JSCC OIS (disabled)
-
-# Legacy updater suspended: it downloaded equity test data and published CSVs.
-# No scheduled execution, checkout, network retrieval, or repository writes.
-# Re-enable only after official JSCC data validation and redistribution review.
+name: JSCC OIS offline regression tests
 on:
+  push:
+  pull_request:
   workflow_dispatch:
-
-permissions: {}
-
+permissions:
+  contents: read
 jobs:
-  disabled:
+  test:
     runs-on: ubuntu-latest
     steps:
-      - name: Report suspended updater
-        run: echo 'Legacy JSCC OIS updater is disabled; no data was retrieved or published.'
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Reject tracked market data
+        run: |
+          if git ls-files | grep -Ei '\.(csv|pdf|sqlite3?|db)$'; then
+            echo 'Tracked market data forbidden'; exit 1
+          fi
+      - run: pip install -r requirements-test.txt
+      - run: python -m unittest discover -v
