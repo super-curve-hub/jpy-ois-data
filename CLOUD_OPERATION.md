@@ -52,3 +52,7 @@ The cloud adapter currently saves parsed values and source SHA-256, not original
 5. Enable schedule only after all gates pass.
 
 Do not treat successful synthetic tests as live market data validation.
+
+## Existing Supabase archive — 2026-12-07
+
+The owner already has an active super-curve-data project. Prefer it over a new paid Render PostgreSQL instance, subject to provider permission and actual security/retention verification. A separate sc_jscc schema was created with daily and control tables. RLS is enabled; PUBLIC and API roles have no grants; no exposure configuration was changed. An insert trigger rejects all writes until the database control row is explicitly enabled and permission_ref matches. The cloud collector checks this independent control row before making a JPX request. The archive remains empty and disabled. Do not enable either runtime or database gate until written permission is confirmed; cloud network/TLS, dedicated writer credentials, backup/restore and official PDF tests remain pending. No changes were made to sc_obs. No new paid service was provisioned.
