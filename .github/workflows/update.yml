@@ -8,6 +8,20 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: synthetic_test_only
+          POSTGRES_DB: sc_jscc_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U test_user -d sc_jscc_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,5 +34,8 @@ jobs:
           if git ls-files | grep -Ei '\.(csv|pdf|sqlite3?|db)$'; then
             echo 'Tracked market data forbidden'; exit 1
           fi
-      - run: pip install -r requirements-test.txt
-      - run: python -m unittest discover -v
+      - run: pip install -r requirements-test.txt -r requirements-cloud.txt
+      - name: Offline synthetic tests and disposable database integration
+        env:
+          SC_TEST_POSTGRES_DSN: "postgresql://test_user:synthetic_test_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/sc_jscc_test"
+        run: python -m unittest discover -v
