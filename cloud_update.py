@@ -83,6 +83,15 @@ def persist_daily(conn, incoming, permission_ref):
                             (day, json.dumps(incoming, separators=(",", ":")), permission_ref))
     return result
 
+def check_database_authorization(conn, permission_ref):
+    """Check the database's independent enablement gate before any JPX request."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT live_enabled, permission_ref FROM sc_jscc.control WHERE singleton")
+        row = cur.fetchone()
+    core.require(row is not None and row[0] is True and row[1] == permission_ref,
+                 "DATABASE_LIVE_DISABLED_OR_PERMISSION_MISMATCH")
+
+
 def fetch_daily(expected, session, clock):
     html = core.fetch(session, core.INDEX, "html")
     url, day = core.discover(html)
@@ -108,8 +117,7 @@ def main(argv=None, *, env=None):
         # Import only after the permission gate. No credentials or data in logs.
         import psycopg
         with psycopg.connect(dsn, connect_timeout=10, autocommit=True) as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT 1")
+            check_database_authorization(conn, ref)
             with requests.Session() as session:
                 rows = fetch_daily(expected, session, clock)
             result = persist_daily(conn, rows, ref)
