@@ -105,8 +105,14 @@ class DatabaseTests(unittest.TestCase):
             with conn.cursor() as cur:
                 cur.execute("SELECT valuation_date, payload FROM sc_jscc.daily ORDER BY valuation_date")
                 self.assertEqual(cur.fetchall(), [(A, rows(A)), (B, rows(B, "1.10"))])
-                cur.execute("SELECT has_schema_privilege('public', 'sc_jscc', 'USAGE')")
-                self.assertFalse(cur.fetchone()[0])
+                cur.execute("SELECT count(*) FROM pg_namespace n, "
+                            "LATERAL aclexplode(coalesce(n.nspacl, acldefault('n', n.nspowner))) a "
+                            "WHERE n.nspname='sc_jscc' AND a.grantee=0")
+                self.assertEqual(cur.fetchone()[0], 0)
+                cur.execute("SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace, "
+                            "LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a "
+                            "WHERE n.nspname='sc_jscc' AND c.relname='daily' AND a.grantee=0")
+                self.assertEqual(cur.fetchone()[0], 0)
 
 if __name__ == "__main__":
     unittest.main()
