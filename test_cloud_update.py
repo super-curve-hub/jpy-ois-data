@@ -54,6 +54,18 @@ class CloudTests(unittest.TestCase):
             self.assertEqual(cloud.main(["--expected-date", "2026-12-04"], env={}), 2)
             fetch.assert_not_called()
 
+    def test_database_gate_closed_or_mismatch(self):
+        from unittest.mock import MagicMock
+        conn = MagicMock()
+        cur = conn.cursor.return_value.__enter__.return_value
+        for row in (None, (False, "synthetic"), (True, "other")):
+            with self.subTest(row=row):
+                cur.fetchone.return_value = row
+                with self.assertRaisesRegex(core.Reject, "DATABASE_LIVE_DISABLED"):
+                    cloud.check_database_authorization(conn, "synthetic")
+        cur.fetchone.return_value = (True, "synthetic")
+        cloud.check_database_authorization(conn, "synthetic")
+
     def test_first_and_next(self):
         self.assertEqual(cloud.decide(None, rows(A)), "UPDATED")
         self.assertEqual(cloud.decide(rows(A), rows(B, "1.10")), "UPDATED")
